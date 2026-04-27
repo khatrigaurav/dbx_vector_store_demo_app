@@ -1,0 +1,8 @@
+fastapi>=0.110.0
+uvicorn>=0.27.0
+databricks-sdk>=0.40.0
+databricks-langchain>=0.4.0
+langgraph>=0.2.0
+langchain-core>=0.3.0
+langchain>=0.3.0
+psycopg2-binary>=2.9.0

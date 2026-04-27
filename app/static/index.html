@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workday HR Intelligence Agent</title>
+    <style>
+        :root {
+            --db-red: #FF3621;
+            --db-dark: #1B3139;
+            --db-gray: #F5F5F5;
+            --db-light: #FFFFFF;
+            --db-border: #E0E0E0;
+            --db-text: #2D2D2D;
+            --db-muted: #6B7280;
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--db-gray);
+            color: var(--db-text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--db-dark);
+            color: white;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        header .logo {
+            width: 32px;
+            height: 32px;
+            background: var(--db-red);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        header h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        header .subtitle {
+            font-size: 13px;
+            opacity: 0.7;
+            margin-left: auto;
+        }
+
+        .status-bar {
+            background: white;
+            border-bottom: 1px solid var(--db-border);
+            padding: 8px 24px;
+            display: flex;
+            gap: 24px;
+            font-size: 12px;
+            color: var(--db-muted);
+        }
+
+        .status-bar .badge {
+            background: #E8F5E9;
+            color: #2E7D32;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 14px 18px;
+            border-radius: var(--radius);
+            line-height: 1.5;
+            font-size: 14px;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: var(--db-dark);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.agent {
+            align-self: flex-start;
+            background: white;
+            border: 1px solid var(--db-border);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.agent .label {
+            font-size: 11px;
+            color: var(--db-red);
+            font-weight: 600;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .message.system {
+            align-self: center;
+            background: #FFF3E0;
+            border: 1px solid #FFE0B2;
+            color: #E65100;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .message pre {
+            background: var(--db-gray);
+            padding: 10px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 8px 0;
+            font-size: 13px;
+        }
+
+        .message table {
+            border-collapse: collapse;
+            margin: 8px 0;
+            font-size: 13px;
+            width: 100%;
+        }
+
+        .message th, .message td {
+            border: 1px solid var(--db-border);
+            padding: 6px 10px;
+            text-align: left;
+        }
+
+        .message th {
+            background: var(--db-gray);
+            font-weight: 600;
+        }
+
+        .typing {
+            display: flex;
+            gap: 4px;
+            padding: 8px 0;
+        }
+
+        .typing span {
+            width: 8px;
+            height: 8px;
+            background: var(--db-muted);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .typing span:nth-child(2) { animation-delay: 0.16s; }
+        .typing span:nth-child(3) { animation-delay: 0.32s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .input-area {
+            background: white;
+            border-top: 1px solid var(--db-border);
+            padding: 16px 24px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid var(--db-border);
+            border-radius: var(--radius);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-area input:focus {
+            border-color: var(--db-red);
+        }
+
+        .input-area button {
+            padding: 12px 24px;
+            background: var(--db-red);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .input-area button:hover { background: #E02E1A; }
+        .input-area button:disabled { background: #ccc; cursor: not-allowed; }
+
+        .suggestions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 8px 24px;
+            background: white;
+            border-top: 1px solid var(--db-border);
+        }
+
+        .suggestions button {
+            padding: 6px 14px;
+            background: var(--db-gray);
+            border: 1px solid var(--db-border);
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggestions button:hover {
+            background: white;
+            border-color: var(--db-red);
+            color: var(--db-red);
+        }
+
+        .memory-indicator {
+            font-size: 11px;
+            color: var(--db-muted);
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .thread-info {
+            font-size: 11px;
+            color: var(--db-muted);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">W</div>
+        <div>
+            <h1>Workday HR Intelligence Agent</h1>
+        </div>
+        <div class="subtitle">Powered by Databricks Lakebase</div>
+    </header>
+
+    <div class="status-bar">
+        <span>Memory: <span class="badge">Lakebase (Postgres)</span></span>
+        <span>Data: <span class="badge">Live HR Database</span></span>
+        <span>Model: <span class="badge">Claude Sonnet</span></span>
+        <span class="thread-info" id="thread-info">Thread: --</span>
+    </div>
+
+    <div class="chat-container" id="chat">
+        <div class="message agent">
+            <div class="label">HR Agent</div>
+            Welcome! I'm your HR Intelligence Assistant. I have access to your live workforce
+            data in Lakebase and I remember our conversations across sessions.
+            <br><br>
+            Try asking me about headcount, compensation, top performers, or flight risks.
+            <div class="memory-indicator">&#128200; Connected to Lakebase | Short-term + Long-term memory active</div>
+        </div>
+    </div>
+
+    <div class="suggestions">
+        <button onclick="suggest('Show me headcount by department')">Headcount by dept</button>
+        <button onclick="suggest('Who are the top performers in Engineering?')">Top performers</button>
+        <button onclick="suggest('Any flight risks on my team?')">Flight risks</button>
+        <button onclick="suggest('Compare Engineering vs Data Science compensation')">Comp comparison</button>
+        <button onclick="suggest('Show pending time-off requests')">PTO requests</button>
+        <button onclick="suggest('Remember that I manage the Engineering department')">Set my dept</button>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="input" placeholder="Ask about your workforce data..."
+               onkeydown="if(event.key==='Enter') send()" autofocus>
+        <button id="sendBtn" onclick="send()">Send</button>
+    </div>
+
+    <script>
+        let threadId = null;
+        const userId = 'demo-user';
+        const chat = document.getElementById('chat');
+        const input = document.getElementById('input');
+        const sendBtn = document.getElementById('sendBtn');
+        const threadInfo = document.getElementById('thread-info');
+
+        function suggest(text) {
+            input.value = text;
+            input.focus();
+        }
+
+        function addMessage(text, type) {
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+            if (type === 'agent') {
+                div.innerHTML = `<div class="label">HR Agent</div>${formatMarkdown(text)}`;
+            } else {
+                div.textContent = text;
+            }
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+            return div;
+        }
+
+        function addTyping() {
+            const div = document.createElement('div');
+            div.className = 'message agent';
+            div.id = 'typing';
+            div.innerHTML = `<div class="label">HR Agent</div><div class="typing"><span></span><span></span><span></span></div>`;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function removeTyping() {
+            const el = document.getElementById('typing');
+            if (el) el.remove();
+        }
+
+        function formatMarkdown(text) {
+            // Basic markdown rendering
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/\n\n/g, '<br><br>')
+                .replace(/\n/g, '<br>')
+                .replace(/\|(.+)\|/g, (match) => {
+                    // Simple table detection
+                    return match;
+                });
+        }
+
+        async function send() {
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.value = '';
+            sendBtn.disabled = true;
+            addMessage(text, 'user');
+            addTyping();
+
+            try {
+                const resp = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: text,
+                        thread_id: threadId,
+                        user_id: userId,
+                    }),
+                });
+
+                removeTyping();
+
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    addMessage(`Error: ${err.detail || 'Something went wrong'}`, 'system');
+                    return;
+                }
+
+                const data = await resp.json();
+                threadId = data.thread_id;
+                threadInfo.textContent = `Thread: ${threadId.substring(0, 8)}...`;
+                addMessage(data.response, 'agent');
+            } catch (err) {
+                removeTyping();
+                addMessage(`Connection error: ${err.message}`, 'system');
+            } finally {
+                sendBtn.disabled = false;
+                input.focus();
+            }
+        }
+
+        // New session button
+        function newSession() {
+            threadId = null;
+            chat.innerHTML = '';
+            threadInfo.textContent = 'Thread: -- (new session)';
+            addMessage('Starting a new session. I still remember you from our previous conversations (long-term memory), but this is a fresh conversation thread (short-term memory reset).', 'agent');
+        }
+    </script>
+</body>
+</html>

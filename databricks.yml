@@ -1,0 +1,70 @@
+bundle:
+  name: lakebase_workday_demo
+
+variables:
+  catalog:
+    default: "workday_hr"
+  schema:
+    default: "workforce"
+  lakebase_project:
+    default: "workday-hr-demo"
+    description: "Lakebase project name (Autoscaling)"
+  lakebase_branch:
+    default: "main"
+    description: "Lakebase branch name"
+
+resources:
+  # Databricks App — HR Intelligence Agent
+  apps:
+    hr_intelligence_agent:
+      name: "hr-intelligence-agent"
+      description: "Workday HR Intelligence Agent — AI assistant with Lakebase-backed memory"
+      source_code_path: ./app
+      config:
+        command: ["pip", "install", "-r", "requirements.txt", "&&", "uvicorn", "agent_server.start_server:app", "--host", "0.0.0.0", "--port", "8000"]
+        env:
+          - name: DATABRICKS_EMBEDDING_ENDPOINT
+            value: "databricks-gte-large-en"
+          - name: LLM_ENDPOINT
+            value: "databricks-claude-sonnet-4-5"
+          - name: HR_SCHEMA
+            value: ${var.schema}
+      # NOTE: Lakebase (postgres) resource must be added post-deploy via the Databricks UI:
+      #   1. Go to Apps → hr-intelligence-agent → Edit → App resources → Add resource
+      #   2. Select your Lakebase instance and grant CAN_CONNECT_AND_CREATE
+      #   3. The LAKEBASE_AUTOSCALING_ENDPOINT env var will be auto-set from the resource
+
+  # Demo notebooks as a Databricks Job
+  jobs:
+    lakebase_demo_setup:
+      name: "Lakebase Demo - Setup & Seed Data"
+      tasks:
+        - task_key: setup_lakebase
+          notebook_task:
+            notebook_path: ./notebooks/00_Setup_Lakebase.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+          existing_cluster_id: ""  # Set your cluster ID
+
+    lakebase_demo_etl:
+      name: "Lakebase Demo - ETL Pipeline"
+      tasks:
+        - task_key: etl_pipeline
+          notebook_task:
+            notebook_path: ./notebooks/01_ETL_Delta_to_Lakebase.py
+          existing_cluster_id: ""
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://e2-demo-field-eng.cloud.databricks.com/
+
+  prod:
+    mode: production
+    resources:
+      apps:
+        hr_intelligence_agent:
+          name: hr-intelligence-agent-prod

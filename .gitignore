@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Databricks
+.databricks/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.env
+
+# IDE
+.vscode/
+.idea/
